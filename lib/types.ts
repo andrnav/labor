@@ -153,7 +153,7 @@ export function fmtSigned(n: number): string {
 }
 
 export function isLow(i: { quantity: number; minQuantity: number }): boolean {
-  return i.minQuantity > 0 && i.quantity <= i.minQuantity;
+  return i.minQuantity > 0 && i.quantity < i.minQuantity;
 }
 
 export function itemLabel(i: { name: string; groupName: string | null }): string {
