@@ -30,29 +30,6 @@ export function PresencePanel({ initial, meId }: { initial: PresenceDTO; meId: n
 
   return (
     <section className="card flex flex-col gap-4 p-5">
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">🧑‍🔬 Šiuo metu laboratorijoje</h2>
-          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">{data.inLab.length}</span>
-        </div>
-        {data.inLab.length === 0 ? (
-          <p className="text-sm text-slate-400">Šiuo metu niekas nepažymėjo, kad yra laboratorijoje.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {data.inLab.map((u) => (
-              <li key={u.id} className="flex items-center gap-2.5">
-                <Avatar name={u.name} size={30} />
-                <span className="text-sm font-semibold text-slate-800">{u.name}</span>
-                {u.since && <span className="ml-auto text-xs text-slate-400">nuo {vilniusClock(new Date(u.since))}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-        <button onClick={toggle} disabled={busy} className={`btn btn-sm mt-3 ${imIn ? "btn-soft" : "btn-primary"}`}>
-          {imIn ? "👋 Išeinu iš laboratorijos" : "📍 Esu laboratorijoje"}
-        </button>
-      </div>
-
       <div className="border-t border-slate-100 pt-4">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900">🟢 Prisijungę prie sistemos</h2>
