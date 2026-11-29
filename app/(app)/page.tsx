@@ -28,7 +28,7 @@ export default async function DashboardPage() {
         <div className="lg:col-span-2">
           <LabGreeting name={user.displayName} />
         </div>
-        <PresencePanel initial={presence} />
+        <PresencePanel initial={presence} meId={user.id} />
       </div>
 
       <section>
