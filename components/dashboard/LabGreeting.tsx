@@ -51,7 +51,7 @@ export function LabGreeting({ name }: { name: string }) {
                 ))}
               </span>
               <span className="font-bold">Laboratorija dirba</span>
-              <span className="text-sm text-white/70">{vilniusClock(now)} · 9–18 val.</span>
+              <span className="text-sm text-white/70">{vilniusClock(now)}</span>
             </div>
           )}
           {now && !working && (
@@ -67,7 +67,7 @@ export function LabGreeting({ name }: { name: string }) {
                 </span>
               </span>
               <span className="pl-3 font-bold">Laboratorija ilsisi</span>
-              <span className="text-sm text-white/60">{vilniusClock(now)} · dirbame 9–18 val.</span>
+              <span className="text-sm text-white/60">{vilniusClock(now)}</span>
             </div>
           )}
           <Link href="/skenuoti" className="btn bg-white text-indigo-700 shadow hover:bg-indigo-50">
