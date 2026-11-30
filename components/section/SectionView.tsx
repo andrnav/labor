@@ -86,6 +86,7 @@ export function SectionView({ section, categories, items, orders, isAdmin }: Pro
     remove: setDelItem,
     qr: setQrItem,
     order: (i) => setOrderFor({ item: i }),
+    isOrdered: (itemId) => orders.some((o) => o.itemId === itemId),
   };
 
   async function moveCategory(c: CategoryDTO, move: "up" | "down") {

@@ -11,6 +11,7 @@ export type Actions = {
   remove: (i: ItemDTO) => void;
   qr: (i: ItemDTO) => void;
   order: (i: ItemDTO) => void;
+  isOrdered: (itemId: number) => boolean;
 };
 
 export const ActionsCtx = createContext<Actions | null>(null);
@@ -114,6 +115,7 @@ export function StockBar({ item }: { item: ItemDTO }) {
 export function ItemToolbar({ item }: { item: ItemDTO }) {
   const a = useActions();
   const low = isLow(item);
+  const ordered = a.isOrdered(item.id);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5">
       <button onClick={() => a.adjust(item)} className="btn btn-primary btn-sm flex-1 sm:flex-none">
@@ -124,8 +126,8 @@ export function ItemToolbar({ item }: { item: ItemDTO }) {
           ▦ QR
         </button>
       )}
-      <button onClick={() => a.order(item)} className={`btn btn-sm ${low ? "bg-amber-500 text-white hover:bg-amber-600" : "btn-ghost"}`} title="Pažymėti kaip užsakytą">
-        🚚 {low ? "Užsakyti" : ""}
+      <button onClick={() => a.order(item)} className={`btn btn-sm ${ordered ? "bg-orange-500 text-white ring-1 ring-orange-600 hover:bg-orange-600" : low ? "bg-amber-500 text-white hover:bg-amber-600" : "btn-ghost"}`} title={ordered ? "Peržiūrėti arba koreguoti užsakymą" : "Užsakyti prekę"}>
+        🚚 {ordered ? "Užsakyta" : low ? "Užsakyti" : ""}
       </button>
       <button onClick={() => a.edit(item)} className="btn btn-ghost btn-sm" title={a.isAdmin ? "Redaguoti prekę" : "Pastabos ir spalva"}>
         {a.isAdmin ? "✏️" : "📝"}
@@ -153,10 +155,11 @@ export function ItemCard({
   const hex = colorHex(item.color) ?? accent ?? null;
   const low = isLow(item);
   const unused = isUnused(item);
+  const ordered = useActions().isOrdered(item.id);
   return (
     <div
-      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"}`}
-      style={hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: compact ? undefined : `${hex}10` } : undefined}
+      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"} ${ordered ? "!bg-orange-50 ring-2 !ring-orange-400" : ""}`}
+      style={{ ...(hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: ordered ? "#fff7ed" : compact ? undefined : `${hex}10` } : {}), ...(ordered ? { outline: "1px solid #fb923c", outlineOffset: "1px" } : {}) }}
     >
       {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
       <div className={unused ? "grayscale opacity-60" : ""}>
