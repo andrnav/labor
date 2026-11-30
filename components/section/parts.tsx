@@ -49,7 +49,7 @@ export function UnusedBadge({ item }: { item: ItemDTO }) {
   if (!isUnused(item)) return null;
 
   return (
-    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+    <span className="inline-flex rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 ring-1 ring-amber-300">
       Nenaudojama
     </span>
   );
@@ -152,17 +152,19 @@ export function ItemCard({
 }) {
   const hex = colorHex(item.color) ?? accent ?? null;
   const low = isLow(item);
+  const unused = isUnused(item);
   return (
     <div
       className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"}`}
       style={hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: compact ? undefined : `${hex}10` } : undefined}
     >
+      {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
+      <div className={unused ? "grayscale opacity-60" : ""}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold leading-snug text-slate-900">
             {hex && item.color && <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: hex }} />}
             <span className="break-words">{title ?? item.name}</span>
-            <UnusedBadge item={item} />
           </h3>
           {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
         </div>
@@ -185,6 +187,7 @@ export function ItemCard({
           📝 {item.notes}
         </p>
       )}
+      </div>
       <ItemToolbar item={item} />
     </div>
   );

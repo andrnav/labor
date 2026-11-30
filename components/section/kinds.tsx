@@ -198,14 +198,16 @@ function ChemCard({ item }: { item: ItemDTO }) {
   if (tanks.length === 0) tanks.push(0);
   const low = isLow(item);
 
+  const unused = isUnused(item);
   return (
     <div className="card overflow-hidden" style={{ borderTop: `6px solid ${color}` }}>
       <div className="p-4">
+        {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
+        <div className={unused ? "grayscale opacity-60" : ""}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
               {item.name}
-              <UnusedBadge item={item} />
             </h3>
             {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
           </div>
@@ -248,6 +250,7 @@ function ChemCard({ item }: { item: ItemDTO }) {
         {item.notes && (
           <p className="mt-3 whitespace-pre-wrap rounded-lg bg-yellow-50 px-3 py-2 text-sm text-yellow-900 ring-1 ring-yellow-200">📝 {item.notes}</p>
         )}
+        </div>
         <ItemToolbar item={item} />
       </div>
     </div>
@@ -281,8 +284,11 @@ function InkCard({ item }: { item: ItemDTO }) {
   const fillPct = Math.max(0, Math.min(100, item.quantity));
   const minPct = Math.max(0, Math.min(100, item.minQuantity));
   const low = isLow(item);
+  const unused = isUnused(item);
   return (
     <div className="card p-4" style={{ borderLeft: `6px solid ${color}` }}>
+      {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
+      <div className={unused ? "grayscale opacity-60" : ""}>
       <div className="flex gap-4">
         <div className="relative h-40 w-16 shrink-0 overflow-hidden rounded-2xl bg-slate-100 ring-2 ring-slate-300" title={`${fmtQty(item.quantity)}%`}>
           <div
@@ -302,7 +308,6 @@ function InkCard({ item }: { item: ItemDTO }) {
               <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
                 {item.name}
-                <UnusedBadge item={item} />
               </h3>
               {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
             </div>
@@ -317,6 +322,7 @@ function InkCard({ item }: { item: ItemDTO }) {
       {item.notes && (
         <p className="mt-3 whitespace-pre-wrap rounded-lg bg-yellow-50 px-3 py-2 text-sm text-yellow-900 ring-1 ring-yellow-200">📝 {item.notes}</p>
       )}
+      </div>
       <ItemToolbar item={item} />
     </div>
   );
@@ -343,14 +349,16 @@ function AreaCard({ item }: { item: ItemDTO }) {
   const sheetArea = item.meta.sheetW && item.meta.sheetH ? (item.meta.sheetW * item.meta.sheetH) / 10000 : 0;
   const sheets = sheetArea ? Math.round((item.quantity / sheetArea) * 100) / 100 : null;
   const low = isLow(item);
+  const unused = isUnused(item);
   return (
     <div className="card p-4" style={hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: `${hex}10` } : undefined}>
+      {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
+      <div className={unused ? "grayscale opacity-60" : ""}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
             {hex && <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: hex }} />}
             {item.name}
-            <UnusedBadge item={item} />
           </h3>
           {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
         </div>
@@ -404,6 +412,7 @@ function AreaCard({ item }: { item: ItemDTO }) {
       {item.notes && (
         <p className="mt-3 whitespace-pre-wrap rounded-lg bg-yellow-50 px-3 py-2 text-sm text-yellow-900 ring-1 ring-yellow-200">📝 {item.notes}</p>
       )}
+      </div>
       <ItemToolbar item={item} />
     </div>
   );
