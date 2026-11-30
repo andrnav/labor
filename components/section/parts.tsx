@@ -158,7 +158,7 @@ export function ItemCard({
   const ordered = useActions().isOrdered(item.id);
   return (
     <div
-      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"} ${ordered ? "!bg-orange-50 ring-2 !ring-orange-400" : low ? "!bg-rose-50 ring-2 !ring-rose-300" : ""}`}
+      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"} ${ordered ? "!bg-orange-50 ring-2 !ring-orange-400" : low ? "!bg-rose-50 ring-2 !ring-rose-300 low-stock-glow" : ""}`}
       style={{ ...(hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: ordered ? "#fff7ed" : low ? "#fff1f2" : compact ? undefined : `${hex}10` } : {}), ...(ordered ? { outline: "1px solid #fb923c", outlineOffset: "1px" } : low ? { outline: "1px solid #fda4af", outlineOffset: "1px" } : {}) }}
     >
       {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
