@@ -8,15 +8,17 @@ import {
   colorHex,
   fmtQty,
   isLow,
+  isUnused,
   pieceArea,
   round3,
   sumPieces,
   type ItemDTO,
 } from "@/lib/types";
-import { CodeChip, ItemCard, ItemToolbar, QtyBlock, StockBar, pluralLt } from "./parts";
+import { CodeChip, ItemCard, ItemToolbar, QtyBlock, StockBar, UnusedBadge, pluralLt } from "./parts";
 
 const collator = new Intl.Collator("lt", { numeric: true, sensitivity: "base" });
-export const byName = (a: ItemDTO, b: ItemDTO) => collator.compare(a.name, b.name);
+export const byName = (a: ItemDTO, b: ItemDTO) =>
+  Number(isUnused(a)) - Number(isUnused(b)) || collator.compare(a.name, b.name);
 
 /* ------------------------------------------------------------------ */
 /* Įprastos prekės (su grupėmis/variantais)                            */
@@ -35,7 +37,15 @@ export function StandardView({ items }: { items: ItemDTO[] }) {
     }
   }
   for (const [name, list] of groups) blocks.push({ key: name, group: list.sort(byName) });
-  blocks.sort((a, b) => collator.compare(a.key, b.key));
+
+  const blockIsUnused = (block: Block) =>
+    block.single ? isUnused(block.single) : Boolean(block.group?.every(isUnused));
+
+  blocks.sort(
+    (a, b) =>
+      Number(blockIsUnused(a)) - Number(blockIsUnused(b)) ||
+      collator.compare(a.key, b.key),
+  );
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -93,7 +103,12 @@ export function PaperGrid({ items }: { items: ItemDTO[] }) {
       <div className="grid gap-4 md:grid-cols-3">
         {PAPER_PRESETS.map((key) => {
           const p = PRESETS[key];
-          const list = items.filter((i) => i.preset === key).sort((a, b) => widthOf(a) - widthOf(b) || byName(a, b));
+          const list = items.filter((i) => i.preset === key).sort(
+            (a, b) =>
+              Number(isUnused(a)) - Number(isUnused(b)) ||
+              widthOf(a) - widthOf(b) ||
+              byName(a, b),
+          );
           const low = list.filter(isLow).length;
           return (
             <div key={key} className="overflow-hidden rounded-2xl ring-1" style={{ background: p.soft, ["--tw-ring-color" as string]: p.border }}>
@@ -188,7 +203,10 @@ function ChemCard({ item }: { item: ItemDTO }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-slate-900">{item.name}</h3>
+            <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
+              {item.name}
+              <UnusedBadge item={item} />
+            </h3>
             {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -239,6 +257,9 @@ function ChemCard({ item }: { item: ItemDTO }) {
 export function ChemistryView({ items }: { items: ItemDTO[] }) {
   const order = CHEM_PRESETS as readonly string[];
   const sorted = [...items].sort((a, b) => {
+    const unusedOrder = Number(isUnused(a)) - Number(isUnused(b));
+    if (unusedOrder !== 0) return unusedOrder;
+
     const ia = a.preset ? order.indexOf(a.preset) : 99;
     const ib = b.preset ? order.indexOf(b.preset) : 99;
     return ia - ib || byName(a, b);
@@ -278,9 +299,10 @@ function InkCard({ item }: { item: ItemDTO }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
                 {item.name}
+                <UnusedBadge item={item} />
               </h3>
               {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
             </div>
@@ -325,9 +347,10 @@ function AreaCard({ item }: { item: ItemDTO }) {
     <div className="card p-4" style={hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: `${hex}10` } : undefined}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+          <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-900">
             {hex && <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: hex }} />}
             {item.name}
+            <UnusedBadge item={item} />
           </h3>
           {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
         </div>

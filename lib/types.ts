@@ -156,6 +156,10 @@ export function isLow(i: { quantity: number; minQuantity: number }): boolean {
   return i.minQuantity > 0 && i.quantity < i.minQuantity;
 }
 
+export function isUnused(i: { quantity: number; minQuantity: number }): boolean {
+  return i.quantity === 0 && i.minQuantity === 0;
+}
+
 export function itemLabel(i: { name: string; groupName: string | null }): string {
   if (i.groupName && !i.name.toLowerCase().startsWith(i.groupName.toLowerCase())) {
     return `${i.groupName} · ${i.name}`;

@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { toast } from "@/components/ui";
-import { colorHex, fmtQty, isLow, type ItemDTO } from "@/lib/types";
+import { colorHex, fmtQty, isLow, isUnused, type ItemDTO } from "@/lib/types";
 
 export type Actions = {
   isAdmin: boolean;
@@ -43,6 +43,16 @@ export function pluralLt(n: number, one: string, few: string, many: string) {
   if (a === 1 && b !== 11) return one;
   if (a === 0 || (b >= 11 && b <= 19)) return many;
   return few;
+}
+
+export function UnusedBadge({ item }: { item: ItemDTO }) {
+  if (!isUnused(item)) return null;
+
+  return (
+    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+      Nenaudojama
+    </span>
+  );
 }
 
 export function CodeChip({ code }: { code: string }) {
@@ -149,9 +159,10 @@ export function ItemCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-base font-extrabold leading-snug text-slate-900">
+          <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold leading-snug text-slate-900">
             {hex && item.color && <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: hex }} />}
             <span className="break-words">{title ?? item.name}</span>
+            <UnusedBadge item={item} />
           </h3>
           {item.description && <p className="mt-0.5 text-sm text-slate-500">{item.description}</p>}
         </div>
