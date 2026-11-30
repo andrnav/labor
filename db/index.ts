@@ -7,24 +7,28 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL is required");
 }
 
+/**
+ * Use Supabase Shared Transaction Pooler (port 6543) for the runtime URL.
+ * Keep a small reusable pool per running Next.js server instance.
+ */
 const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
 
-// Serverless aplinkoje kiekviena funkcijos instancija gali turėti savo Pool.
-// Mažas limitas saugo bendrą DB prisijungimų kvotą nuo greito išnaudojimo.
-export const pool =
+const pool =
   globalForDb.__arenaNextJsPostgresqlPool ??
   new Pool({
     connectionString: databaseUrl,
-    max: 2,
+    max: 1,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
     keepAlive: true,
   });
 
-// Pool saugomas globalThis visose aplinkose, kad šiltos serverio instancijos
-// pakartotinai naudotų tą patį prisijungimų telkinį.
 globalForDb.__arenaNextJsPostgresqlPool = pool;
+
+pool.on("error", (error) => {
+  console.error("[database] Unexpected idle client error:", error);
+});
 
 export const db = drizzle(pool);
