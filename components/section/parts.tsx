@@ -126,8 +126,8 @@ export function ItemToolbar({ item }: { item: ItemDTO }) {
           ▦ QR
         </button>
       )}
-      <button onClick={() => a.order(item)} className={`btn btn-sm ${ordered ? "bg-orange-500 text-white ring-1 ring-orange-600 hover:bg-orange-600" : low ? "bg-amber-500 text-white hover:bg-amber-600" : "btn-ghost"}`} title={ordered ? "Peržiūrėti arba koreguoti užsakymą" : "Užsakyti prekę"}>
-        🚚 {ordered ? "Užsakyta" : low ? "Užsakyti" : ""}
+      <button onClick={() => a.order(item)} className={`btn btn-sm ${ordered ? "bg-orange-500 text-white ring-1 ring-orange-600 hover:bg-orange-600" : low ? "bg-rose-100 text-rose-800 ring-1 ring-rose-300 hover:bg-rose-200" : "btn-ghost"}`} title={ordered ? "Peržiūrėti arba koreguoti užsakymą" : low ? "Prekė dar neužsakyta" : "Užsakyti prekę"}>
+        🚚 {ordered ? "Užsakyta" : low ? "Neužsakyta" : ""}
       </button>
       <button onClick={() => a.edit(item)} className="btn btn-ghost btn-sm" title={a.isAdmin ? "Redaguoti prekę" : "Pastabos ir spalva"}>
         {a.isAdmin ? "✏️" : "📝"}
@@ -158,8 +158,8 @@ export function ItemCard({
   const ordered = useActions().isOrdered(item.id);
   return (
     <div
-      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"} ${ordered ? "!bg-orange-50 ring-2 !ring-orange-400" : ""}`}
-      style={{ ...(hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: ordered ? "#fff7ed" : compact ? undefined : `${hex}10` } : {}), ...(ordered ? { outline: "1px solid #fb923c", outlineOffset: "1px" } : {}) }}
+      className={`relative rounded-2xl ${compact ? "bg-white p-3 ring-1 ring-slate-200" : "card p-4"} ${ordered ? "!bg-orange-50 ring-2 !ring-orange-400" : low ? "!bg-rose-50 ring-2 !ring-rose-300" : ""}`}
+      style={{ ...(hex ? { borderLeft: `6px solid ${hex}`, backgroundColor: ordered ? "#fff7ed" : low ? "#fff1f2" : compact ? undefined : `${hex}10` } : {}), ...(ordered ? { outline: "1px solid #fb923c", outlineOffset: "1px" } : low ? { outline: "1px solid #fda4af", outlineOffset: "1px" } : {}) }}
     >
       {unused && <div className="mb-2"><UnusedBadge item={item} /></div>}
       <div className={unused ? "grayscale opacity-60" : ""}>

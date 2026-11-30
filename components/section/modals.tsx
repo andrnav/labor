@@ -977,7 +977,7 @@ export function OrderModal({
 }) {
   const [itemId, setItemId] = useState<string>(preselect ? String(preselect.id) : "");
   const [title, setTitle] = useState("");
-  const [qty, setQty] = useState(existingOrder ? fmtQty(existingOrder.quantity) : "1");
+  const [qty, setQty] = useState(existingOrder && existingOrder.quantity > 0 ? fmtQty(existingOrder.quantity) : "");
   const [note, setNote] = useState(existingOrder?.note ?? "");
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -1018,7 +1018,7 @@ export function OrderModal({
         <>
           {existingOrder && <button className="btn btn-danger mr-auto" onClick={() => setConfirmCancel(true)} disabled={busy}>Atšaukti užsakymą</button>}
           <button className="btn btn-ghost" onClick={onClose}>Uždaryti</button>
-          <button className="btn btn-primary" onClick={save} disabled={busy || (!selected && !title.trim()) || !(parseNum(qty) > 0)}>
+          <button className="btn btn-primary" onClick={save} disabled={busy || (!selected && !title.trim())}>
             {existingOrder ? "Išsaugoti pakeitimus" : "Užregistruoti"}
           </button>
         </>
@@ -1050,7 +1050,7 @@ export function OrderModal({
           </Field>
         )}
         <Field label={`Kiekis${selected ? ` (${selected.unit})` : ""}`}>
-          <input className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
+          <input className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Neprivaloma – galima įrašyti gavus" />
         </Field>
         <Field label="Pastaba (neprivaloma)">
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pvz. tiekėjas, numatoma data" />

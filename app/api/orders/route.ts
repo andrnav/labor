@@ -33,8 +33,8 @@ export async function POST(req: NextRequest) {
     unit = r.item.unit;
   }
   if (!title) return bad("Įveskite, ką užsakėte");
-  const quantity = round3(Math.max(0, numOr(body?.quantity, 1)));
-  if (quantity <= 0) return bad("Kiekis turi būti didesnis nei 0");
+  // Kiekis neprivalomas: 0 reiškia, kad tikslus kiekis bus įvestas gavimo metu.
+  const quantity = round3(Math.max(0, numOr(body?.quantity, 0)));
 
   const note = str(body?.note, 500);
 

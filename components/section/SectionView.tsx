@@ -140,7 +140,13 @@ export function SectionView({ section, categories, items, orders, isAdmin }: Pro
         </header>
 
         {/* Užsakytos medžiagos – visada viršuje */}
-        <OrdersPanel orders={orders} onAdd={() => setOrderFor({ item: null })} onChanged={refresh} />
+        <OrdersPanel
+          orders={orders}
+          lowItems={items.filter((item) => isLow(item) && !orders.some((order) => order.itemId === item.id) && matches(item))}
+          onOrderItem={(item) => setOrderFor({ item })}
+          onAdd={() => setOrderFor({ item: null })}
+          onChanged={refresh}
+        />
 
         {/* Kategorijų nuorodos */}
         {categories.length > 1 && (
@@ -350,10 +356,14 @@ export function SectionView({ section, categories, items, orders, isAdmin }: Pro
 /* ------------------------------------------------------------------ */
 function OrdersPanel({
   orders,
+  lowItems,
+  onOrderItem,
   onAdd,
   onChanged,
 }: {
   orders: OrderDTO[];
+  lowItems: ItemDTO[];
+  onOrderItem: (item: ItemDTO) => void;
   onAdd: () => void;
   onChanged: () => void;
 }) {
@@ -373,13 +383,13 @@ function OrdersPanel({
     }
   }
 
-  if (orders.length === 0) {
+  if (orders.length === 0 && lowItems.length === 0) {
     return (
       <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-emerald-50 px-5 py-4 ring-1 ring-emerald-200">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-500 text-xl text-white">✓</span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-extrabold text-emerald-900">🚚 Užsakytos medžiagos</h2>
-          <p className="text-sm font-medium text-emerald-700">Šiuo metu nėra užsakytų medžiagų – viskas gauta.</p>
+          <p className="text-sm font-medium text-emerald-700">Šiuo metu nėra prekių, kurias reikėtų užsakyti, ar aktyvių užsakymų.</p>
         </div>
         <button className="btn bg-white text-emerald-700 ring-1 ring-emerald-300 hover:bg-emerald-100" onClick={onAdd}>
           ＋ Pažymėti užsakymą
@@ -389,7 +399,30 @@ function OrdersPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-amber-50 ring-1 ring-amber-300">
+    <div className="space-y-3">
+      {lowItems.length > 0 && (
+        <section className="overflow-hidden rounded-2xl bg-rose-50 ring-1 ring-rose-300">
+          <div className="flex flex-wrap items-center gap-3 border-b border-rose-200 bg-rose-100/70 px-5 py-3">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-rose-900">
+              ⚠ Neužsakyta – reikia užsakyti
+              <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{lowItems.length}</span>
+            </h2>
+            <button className="btn btn-sm ml-auto bg-white text-rose-800 ring-1 ring-rose-300 hover:bg-rose-100" onClick={onAdd}>＋ Pažymėti kitą užsakymą</button>
+          </div>
+          <ul className="divide-y divide-rose-100">
+            {lowItems.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-rose-950">{itemLabel(item)}</p>
+                  <p className="text-sm text-rose-700">Turima: {fmtQty(item.quantity)} {item.unit} · Min. rezervas: {fmtQty(item.minQuantity)} {item.unit}</p>
+                </div>
+                <button className="btn btn-sm bg-rose-600 text-white hover:bg-rose-700" onClick={() => onOrderItem(item)}>🚚 Užsakyti</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {orders.length > 0 && <section className="overflow-hidden rounded-2xl bg-amber-50 ring-1 ring-amber-300">
       <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-100/70 px-5 py-3">
         <h2 className="flex items-center gap-2 text-base font-extrabold text-amber-900">
           🚚 Užsakytos medžiagos
@@ -404,7 +437,7 @@ function OrdersPanel({
           <li key={o.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
             <div className="min-w-0 flex-1">
               <p className="font-bold text-slate-900">
-                {o.title} <span className="ml-1 rounded-lg bg-amber-200 px-2 py-0.5 text-sm font-extrabold text-amber-900">{fmtQty(o.quantity)} {o.unit}</span>
+                {o.title} <span className="ml-1 rounded-lg bg-amber-200 px-2 py-0.5 text-sm font-extrabold text-amber-900">{o.quantity > 0 ? `${fmtQty(o.quantity)} ${o.unit}` : "Kiekis nenurodytas"}</span>
               </p>
               <p className="text-sm text-slate-600">
                 Užsakė <b>{o.orderedByName}</b> · 📅 {fmtDateTime(o.createdAt)}
@@ -412,7 +445,7 @@ function OrdersPanel({
               </p>
             </div>
             <div className="flex gap-1.5">
-              <button className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { setReceiving(o); setQty(fmtQty(o.quantity)); }}>
+              <button className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { setReceiving(o); setQty(o.quantity > 0 ? fmtQty(o.quantity) : ""); }}>
                 ✓ Gauta
               </button>
               <button className="btn btn-ghost btn-sm" onClick={() => setCancelling(o)} title="Atšaukti užsakymą">
@@ -447,6 +480,7 @@ function OrdersPanel({
           </div>
         )}
       </Modal>
+      </section>}
 
       <ConfirmModal
         open={!!cancelling}
@@ -467,7 +501,7 @@ function OrdersPanel({
           }
         }}
       />
-    </section>
+    </div>
   );
 }
 

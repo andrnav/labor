@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const id = Number((await ctx.params).id);
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const quantity = Math.round(Math.max(0, numOr(body?.quantity, 0)) * 1000) / 1000;
-  if (!Number.isFinite(quantity) || quantity <= 0) return bad("Kiekis turi būti didesnis nei 0");
+  if (!Number.isFinite(quantity) || quantity < 0) return bad("Kiekis negali būti neigiamas");
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 500) : "";
   return db.transaction(async (tx) => {
     const [current] = await tx.select().from(orders)
