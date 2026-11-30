@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatedIcon, ConfirmModal, Field, Modal, api, parseNum, toast } from "@/components/ui";
 import {
@@ -52,6 +52,28 @@ export function SectionView({ section, categories, items, orders, isAdmin }: Pro
   const [delItem, setDelItem] = useState<ItemDTO | null>(null);
   const [delCat, setDelCat] = useState<CategoryDTO | null>(null);
   const [renaming, setRenaming] = useState(false);
+
+  // Atnaujina sandėlio duomenis kas 5 min. Tik aktyvioje kortelėje.
+  // Atidarius bet kurį redagavimo langą, atnaujinimas pristabdomas.
+  useEffect(() => {
+    const intervalMs = 5 * 60 * 1000;
+    const hasOpenModal = () => Boolean(
+      adjust || editItem || createFor || bulkFor || quickFor || qrItem || orderFor || catForm || delItem || delCat || renaming
+    );
+    const refreshIfAllowed = () => {
+      if (document.visibilityState !== "visible" || hasOpenModal()) return;
+      router.refresh();
+    };
+    const timer = window.setInterval(refreshIfAllowed, intervalMs);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshIfAllowed();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [router, adjust, editItem, createFor, bulkFor, quickFor, qrItem, orderFor, catForm, delItem, delCat, renaming]);
 
   const kindOf = (categoryId: number) => categories.find((c) => c.id === categoryId)?.kind ?? "standard";
   const needle = q.trim().toLowerCase();

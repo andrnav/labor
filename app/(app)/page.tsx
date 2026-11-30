@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { LabGreeting } from "@/components/dashboard/LabGreeting";
 import { PresencePanel } from "@/components/dashboard/PresencePanel";
 import { AnimatedIcon } from "@/components/ui";
@@ -24,6 +25,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <LabGreeting name={user.displayName} />
