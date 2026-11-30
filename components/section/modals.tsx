@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { api, Field, Modal, parseNum, toast } from "@/components/ui";
+import { api, ConfirmModal, Field, Modal, parseNum, toast } from "@/components/ui";
 import {
   CHEM_PRESETS,
   ICON_CHOICES,
@@ -20,6 +20,7 @@ import {
   sumPieces,
   type CategoryDTO,
   type ItemDTO,
+  type OrderDTO,
   type Kind,
   type Piece,
 } from "@/lib/types";
@@ -962,6 +963,7 @@ export function OrderModal({
   items,
   categories,
   preselect,
+  existingOrder,
   onClose,
   onDone,
 }: {
@@ -969,28 +971,35 @@ export function OrderModal({
   items: ItemDTO[];
   categories: CategoryDTO[];
   preselect: ItemDTO | null;
+  existingOrder: OrderDTO | null;
   onClose: () => void;
   onDone: () => void;
 }) {
   const [itemId, setItemId] = useState<string>(preselect ? String(preselect.id) : "");
   const [title, setTitle] = useState("");
-  const [qty, setQty] = useState("1");
-  const [note, setNote] = useState("");
+  const [qty, setQty] = useState(existingOrder ? fmtQty(existingOrder.quantity) : "1");
+  const [note, setNote] = useState(existingOrder?.note ?? "");
   const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const collator = new Intl.Collator("lt", { numeric: true, sensitivity: "base" });
   const selected = items.find((i) => String(i.id) === itemId);
 
   async function save() {
     setBusy(true);
     try {
-      await api("/api/orders", "POST", {
-        sectionId,
-        itemId: selected ? selected.id : undefined,
-        title: selected ? undefined : title,
-        quantity: parseNum(qty),
-        note,
-      });
-      toast("Užsakymas užregistruotas");
+      if (existingOrder) {
+        await api(`/api/orders/${existingOrder.id}`, "PATCH", { quantity: parseNum(qty), note });
+        toast("Užsakymas atnaujintas");
+      } else {
+        const result = await api<{ updated?: boolean }>("/api/orders", "POST", {
+          sectionId,
+          itemId: selected ? selected.id : undefined,
+          title: selected ? undefined : title,
+          quantity: parseNum(qty),
+          note,
+        });
+        toast(result.updated ? "Esamas užsakymas atnaujintas" : "Užsakymas užregistruotas");
+      }
       onDone();
       onClose();
     } catch (e) {
@@ -1004,21 +1013,21 @@ export function OrderModal({
     <Modal
       open
       onClose={onClose}
-      title="🚚 Pažymėti užsakytą medžiagą"
+      title={existingOrder ? "🚚 Redaguoti užsakymą" : "🚚 Pažymėti užsakytą medžiagą"}
       footer={
         <>
-          <button className="btn btn-ghost" onClick={onClose}>
-            Atšaukti
-          </button>
+          {existingOrder && <button className="btn btn-danger mr-auto" onClick={() => setConfirmCancel(true)} disabled={busy}>Atšaukti užsakymą</button>}
+          <button className="btn btn-ghost" onClick={onClose}>Uždaryti</button>
           <button className="btn btn-primary" onClick={save} disabled={busy || (!selected && !title.trim()) || !(parseNum(qty) > 0)}>
-            Užregistruoti
+            {existingOrder ? "Išsaugoti pakeitimus" : "Užregistruoti"}
           </button>
         </>
       }
     >
       <div className="space-y-4">
+        {existingOrder && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Ši prekė jau užsakyta. Keisdami duomenis atnaujinsite esamą užsakymą, naujas įrašas nebus kuriamas.</p>}
         <Field label="Prekė iš sąrašo">
-          <select className="input" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+          <select className="input" value={itemId} onChange={(e) => setItemId(e.target.value)} disabled={!!existingOrder}>
             <option value="">— Kita (įvesiu pats) —</option>
             {categories.map((c) => {
               const list = items.filter((i) => i.categoryId === c.id).sort((a, b) => collator.compare(itemLabel(a), itemLabel(b)));
@@ -1047,6 +1056,26 @@ export function OrderModal({
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pvz. tiekėjas, numatoma data" />
         </Field>
       </div>
+      <ConfirmModal
+        open={confirmCancel}
+        danger
+        title="Atšaukti užsakymą?"
+        message={<>Užsakymas <b>{existingOrder?.title}</b> bus pašalintas iš aktyvių užsakymų.</>}
+        confirmLabel="Atšaukti užsakymą"
+        onClose={() => setConfirmCancel(false)}
+        onConfirm={async () => {
+          if (!existingOrder) return;
+          try {
+            await api(`/api/orders/${existingOrder.id}`, "DELETE");
+            toast("Užsakymas atšauktas");
+            setConfirmCancel(false);
+            onDone();
+            onClose();
+          } catch (e) {
+            toast(e instanceof Error ? e.message : "Klaida", "err");
+          }
+        }}
+      />
     </Modal>
   );
 }

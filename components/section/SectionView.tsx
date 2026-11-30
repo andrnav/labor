@@ -35,7 +35,7 @@ type Props = {
   userName: string;
 };
 
-export function SectionView({ section, categories, items, orders, isAdmin, userName }: Props) {
+export function SectionView({ section, categories, items, orders, isAdmin }: Props) {
   const router = useRouter();
   const refresh = () => router.refresh();
 
@@ -117,7 +117,7 @@ export function SectionView({ section, categories, items, orders, isAdmin, userN
         </header>
 
         {/* Užsakytos medžiagos – visada viršuje */}
-        <OrdersPanel orders={orders} isAdmin={isAdmin} userName={userName} onAdd={() => setOrderFor({ item: null })} onChanged={refresh} />
+        <OrdersPanel orders={orders} onAdd={() => setOrderFor({ item: null })} onChanged={refresh} />
 
         {/* Kategorijų nuorodos */}
         {categories.length > 1 && (
@@ -268,6 +268,7 @@ export function SectionView({ section, categories, items, orders, isAdmin, userN
           items={items}
           categories={categories}
           preselect={orderFor.item}
+          existingOrder={orderFor.item ? orders.find((o) => o.itemId === orderFor.item?.id) ?? null : null}
           onClose={() => setOrderFor(null)}
           onDone={refresh}
         />
@@ -326,14 +327,10 @@ export function SectionView({ section, categories, items, orders, isAdmin, userN
 /* ------------------------------------------------------------------ */
 function OrdersPanel({
   orders,
-  isAdmin,
-  userName,
   onAdd,
   onChanged,
 }: {
   orders: OrderDTO[];
-  isAdmin: boolean;
-  userName: string;
   onAdd: () => void;
   onChanged: () => void;
 }) {
@@ -395,11 +392,9 @@ function OrdersPanel({
               <button className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { setReceiving(o); setQty(fmtQty(o.quantity)); }}>
                 ✓ Gauta
               </button>
-              {(isAdmin || o.orderedByName === userName) && (
-                <button className="btn btn-ghost btn-sm" onClick={() => setCancelling(o)} title="Atšaukti užsakymą">
-                  ✕
-                </button>
-              )}
+              <button className="btn btn-ghost btn-sm" onClick={() => setCancelling(o)} title="Atšaukti užsakymą">
+                ✕
+              </button>
             </div>
           </li>
         ))}

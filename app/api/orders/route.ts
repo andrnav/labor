@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, items, orders, sections } from "@/db/schema";
 import { bad, guard, numOr, str } from "@/lib/apiutil";
@@ -36,15 +36,40 @@ export async function POST(req: NextRequest) {
   const quantity = round3(Math.max(0, numOr(body?.quantity, 1)));
   if (quantity <= 0) return bad("Kiekis turi būti didesnis nei 0");
 
+  const note = str(body?.note, 500);
+
+  // Užrakiname konkrečios prekės užsakymą, kad du darbuotojai vienu metu
+  // negalėtų sukurti dviejų aktyvių tos pačios prekės užsakymų.
+  if (itemId !== null) {
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('active_item_order'), ${itemId})`);
+      const existing = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.itemId, itemId), isNull(orders.receivedAt)))
+        .orderBy(desc(orders.createdAt), desc(orders.id));
+
+      if (existing.length) {
+        const keepId = existing[0].id;
+        await tx.update(orders).set({ quantity, note }).where(eq(orders.id, keepId));
+        const duplicateIds = existing.slice(1).map((row) => row.id);
+        if (duplicateIds.length) await tx.delete(orders).where(inArray(orders.id, duplicateIds));
+        return Response.json({ ok: true, updated: true, id: keepId, duplicatesRemoved: duplicateIds.length });
+      }
+
+      const [created] = await tx.insert(orders).values({
+        sectionId, itemId, title, quantity, unit, note,
+        orderedById: auth.user.id,
+        orderedByName: auth.user.displayName,
+      }).returning({ id: orders.id });
+      return Response.json({ ok: true, updated: false, id: created.id });
+    });
+  }
+
   await db.insert(orders).values({
-    sectionId,
-    itemId,
-    title,
-    quantity,
-    unit,
-    note: str(body?.note, 500),
+    sectionId, itemId, title, quantity, unit, note,
     orderedById: auth.user.id,
     orderedByName: auth.user.displayName,
   });
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, updated: false });
 }
