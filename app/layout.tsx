@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sandėlio sistema",
+  title: "Laboratorijos sistema",
   description: "Nuotraukų gamybos sandėlio apskaita su QR kodų skenavimu",
 };
 
