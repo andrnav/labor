@@ -10,7 +10,7 @@ export function PresencePanel({ initial, meId }: { initial: PresenceDTO; meId: n
 
   useEffect(() => {
     const load = () => api<PresenceDTO>("/api/presence", "POST", {}).then(setData).catch(() => {});
-    const t = setInterval(load, 20_000);
+    const t = setInterval(load, 60_000);
     return () => clearInterval(t);
   }, []);
 
