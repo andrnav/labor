@@ -54,7 +54,7 @@ export function AppShell({
       <div className="px-4 pb-4 pt-5">
         <Link href="/" className="flex items-center gap-2 text-white">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-500 text-lg">📦</span>
-          <span className="text-lg font-extrabold tracking-tight">Sandėlis</span>
+          <span className="text-lg font-extrabold tracking-tight">Laboratorija</span>
         </Link>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
@@ -104,7 +104,7 @@ export function AppShell({
       {/* Mobilus viršus */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-slate-900 px-4 py-3 text-white lg:hidden">
         <Link href="/" className="flex items-center gap-2 font-extrabold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-500">📦</span> Sandėlis
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-500">📦</span> Laboratorija
         </Link>
         <button onClick={() => setOpen(true)} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold">
           ☰ Meniu
