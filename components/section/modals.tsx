@@ -53,7 +53,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (v: 
   );
 }
 
-const defaultUnit = (k: Kind) => ({ standard: "vnt.", paper: "rul.", chemistry: "bak.", ink: "%", area: "m²" })[k];
+const defaultUnit = (k: Kind) => ({ standard: "vnt.", paper: "rul.", chemistry: "bak.", ink: "%", area: "m²", roll: "%" })[k];
 
 /* ------------------------------------------------------------------ */
 /* Likučio koregavimas                                                 */
@@ -78,6 +78,8 @@ type Row = { n: string; w: string; h: string };
 function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind; onClose: () => void; onDone: () => void }) {
   type Mode = "delta" | "set" | "pieces";
   const isArea = kind === "area";
+  const isRoll = kind === "roll";
+  const [rollDiameter, setRollDiameter] = useState(String(item.meta.rollCurrentDiameterCm ?? item.meta.rollFullDiameterCm ?? ""));
   const [mode, setMode] = useState<Mode>(isArea ? "pieces" : "delta");
   const [deltaStr, setDeltaStr] = useState("");
   const [setStr, setSetStr] = useState(fmtQty(item.quantity));
@@ -105,7 +107,11 @@ function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind
   else if (mode === "set") after = Number.isFinite(setVal) ? round3(setVal) : item.quantity;
   else after = Math.max(0, round3(newSum + (resetAdj ? 0 : adj)));
 
-  const invalid = after < 0 || (mode === "delta" && (!Number.isFinite(delta) || delta === 0)) || (mode === "set" && !Number.isFinite(setVal));
+  const rollFull = item.meta.rollFullDiameterCm ?? 0;
+  const rollTube = item.meta.rollTubeDiameterCm ?? 0;
+  const invalid = isRoll
+    ? !(parseNum(rollDiameter) >= rollTube && parseNum(rollDiameter) <= rollFull && rollTube > 0 && rollFull > rollTube)
+    : after < 0 || (mode === "delta" && (!Number.isFinite(delta) || delta === 0)) || (mode === "set" && !Number.isFinite(setVal));
 
   function addChip(c: number) {
     const cur = Number.isFinite(delta) ? delta : 0;
@@ -126,10 +132,10 @@ function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind
   async function save() {
     setBusy(true);
     try {
-      const body =
+      const body = isRoll ? { rollDiameterCm: parseNum(rollDiameter) } :
         mode === "delta" ? { delta } : mode === "set" ? { set: setVal } : { pieces: parsedRows, resetAdjust: resetAdj };
       await api(`/api/items/${item.id}/adjust`, "POST", body);
-      toast(`${itemLabel(item)}: dabar ${fmtQty(after)} ${item.unit}`);
+      toast(isRoll ? `${itemLabel(item)}: rulono likutis atnaujintas` : `${itemLabel(item)}: dabar ${fmtQty(after)} ${item.unit}`);
       onDone();
       onClose();
     } catch (e) {
@@ -139,7 +145,7 @@ function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind
     }
   }
 
-  const tabs: { key: Mode; label: string }[] = isArea
+  const tabs: { key: Mode; label: string }[] = isRoll ? [] : isArea
     ? [
         { key: "pieces", label: "📐 Dalys (matmenys)" },
         { key: "delta", label: "± m²" },
@@ -167,6 +173,17 @@ function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind
       }
     >
       <div className="space-y-4">
+        {isRoll ? (
+          <div className="space-y-3">
+            <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+              Dabartinis likutis: <b>{fmtQty(item.quantity)}%</b>
+            </div>
+            <Field label="Dabartinis rulono skersmuo (cm)" hint={`Pilnas: ${fmtQty(item.meta.rollFullDiameterCm ?? 0)} cm · Tūba: ${fmtQty(item.meta.rollTubeDiameterCm ?? 0)} cm`}>
+              <input className="input text-lg font-bold" inputMode="decimal" value={rollDiameter} onChange={(e) => setRollDiameter(e.target.value)} autoFocus />
+            </Field>
+            {(() => { const d = parseNum(rollDiameter); const full = item.meta.rollFullDiameterCm ?? 0; const tube = item.meta.rollTubeDiameterCm ?? 0; const pct = full > tube && d >= tube ? Math.max(0, Math.min(100, ((d*d-tube*tube)/(full*full-tube*tube))*100)) : 0; const area = (item.meta.rollWidthCm ?? 0) / 100 * (item.meta.rollFullLengthM ?? 0) * pct / 100; return <div className="rounded-xl bg-indigo-50 p-3 text-sm"><b className="text-2xl">{fmtQty(round3(pct))}%</b><div>Apytikslis likutis: <b>{fmtQty(round3(area))} m²</b></div></div>; })()}
+          </div>
+        ) : <>
         <div className="flex rounded-xl bg-slate-100 p-1">
           {tabs.map((t) => (
             <button
@@ -281,6 +298,7 @@ function AdjustBody({ item, kind, onClose, onDone }: { item: ItemDTO; kind: Kind
             )}
           </div>
         )}
+        </>}
       </div>
     </Modal>
   );
@@ -306,6 +324,10 @@ type Form = {
   sheetW: string;
   sheetH: string;
   fullSheets: string;
+  rollWidthCm: string;
+  rollFullLengthM: string;
+  rollFullDiameterCm: string;
+  rollTubeDiameterCm: string;
 };
 
 function initForm(kind: Kind, item?: ItemDTO, groupName?: string): Form {
@@ -327,6 +349,10 @@ function initForm(kind: Kind, item?: ItemDTO, groupName?: string): Form {
       sheetW: item.meta.sheetW ? fmtQty(item.meta.sheetW) : "",
       sheetH: item.meta.sheetH ? fmtQty(item.meta.sheetH) : "",
       fullSheets: "",
+      rollWidthCm: item.meta.rollWidthCm ? fmtQty(item.meta.rollWidthCm) : "",
+      rollFullLengthM: item.meta.rollFullLengthM ? fmtQty(item.meta.rollFullLengthM) : "",
+      rollFullDiameterCm: item.meta.rollFullDiameterCm ? fmtQty(item.meta.rollFullDiameterCm) : "",
+      rollTubeDiameterCm: item.meta.rollTubeDiameterCm ? fmtQty(item.meta.rollTubeDiameterCm) : "",
     };
   }
   return {
@@ -346,6 +372,10 @@ function initForm(kind: Kind, item?: ItemDTO, groupName?: string): Form {
     sheetW: "",
     sheetH: "",
     fullSheets: "",
+    rollWidthCm: "",
+    rollFullLengthM: "",
+    rollFullDiameterCm: "",
+    rollTubeDiameterCm: "",
   };
 }
 
@@ -393,6 +423,13 @@ export function ItemFormModal({
           meta.width = w;
           name = paperName;
           groupName = PRESETS[f.preset]?.label ?? null;
+        }
+        if (kind === "roll") {
+          const width = parseNum(f.rollWidthCm), length = parseNum(f.rollFullLengthM), full = parseNum(f.rollFullDiameterCm), tube = parseNum(f.rollTubeDiameterCm);
+          if (!(width > 0 && length > 0 && full > tube && tube > 0)) throw new Error("Įveskite rulono plotį, ilgį, pilną skersmenį ir tūbos skersmenį");
+          meta.rollWidthCm = width; meta.rollFullLengthM = length; meta.rollFullDiameterCm = full; meta.rollTubeDiameterCm = tube;
+          meta.rollCurrentDiameterCm = editing ? (item?.meta.rollCurrentDiameterCm ?? full) : full;
+          quantity = 100;
         }
         if (kind === "area") {
           const sw = parseNum(f.sheetW);
@@ -554,6 +591,15 @@ export function ItemFormModal({
               </Field>
             )}
 
+            {kind === "roll" && (
+              <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+                <Field label="Rulono plotis (cm)"><input className="input" inputMode="decimal" value={f.rollWidthCm} onChange={(e) => set("rollWidthCm", e.target.value)} placeholder="152" /></Field>
+                <Field label="Pilno rulono ilgis (m)"><input className="input" inputMode="decimal" value={f.rollFullLengthM} onChange={(e) => set("rollFullLengthM", e.target.value)} placeholder="40" /></Field>
+                <Field label="Pilno rulono skersmuo (cm)"><input className="input" inputMode="decimal" value={f.rollFullDiameterCm} onChange={(e) => set("rollFullDiameterCm", e.target.value)} placeholder="40" /></Field>
+                <Field label="Tuščios tūbos skersmuo (cm)"><input className="input" inputMode="decimal" value={f.rollTubeDiameterCm} onChange={(e) => set("rollTubeDiameterCm", e.target.value)} placeholder="10" /></Field>
+              </div>
+            )}
+
             {kind === "area" && (
               <>
                 <Field label="Pilnos plokštės plotis (cm)">
@@ -570,18 +616,18 @@ export function ItemFormModal({
                 <input className="input" inputMode="decimal" value={f.fullSheets} onChange={(e) => set("fullSheets", e.target.value)} placeholder="pvz. 2" />
               </Field>
             ) : (
-              !editing && (
+              !editing && kind !== "roll" && (
                 <Field label={qtyLabel}>
                   <input className="input" inputMode="decimal" value={f.quantity} onChange={(e) => set("quantity", e.target.value)} />
                 </Field>
               )
             )}
 
-            <Field label={`Minimalus rezervas${kind === "ink" ? " (%)" : kind === "chemistry" ? " (bakai)" : kind === "area" ? " (m²)" : ""}`}>
+            {kind === "roll" ? <Field label="Minimalus likutis (%)" hint="Užsakymas aktyvuojamas, kai likutis tampa mažesnis už šią ribą."><input className="input" inputMode="decimal" value={f.minQuantity} onChange={(e) => set("minQuantity", e.target.value)} placeholder="25" /></Field> : <Field label={`Minimalus rezervas${kind === "ink" ? " (%)" : kind === "chemistry" ? " (bakai)" : kind === "area" ? " (m²)" : ""}`}>
               <input className="input" inputMode="decimal" value={f.minQuantity} onChange={(e) => set("minQuantity", e.target.value)} />
-            </Field>
+            </Field>}
 
-            <div className="rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100 sm:col-span-2">
+            {kind !== "roll" && <div className="rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100 sm:col-span-2">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-800">
                 <input type="checkbox" className="h-5 w-5 rounded" checked={f.qrEnabled} onChange={(e) => set("qrEnabled", e.target.checked)} />
                 ▦ Aktyvuoti QR kodą šiai prekei
@@ -594,7 +640,7 @@ export function ItemFormModal({
                   <p className="mt-1 text-xs text-slate-500">Pvz. 1, 0,2 arba 100.</p>
                 </div>
               )}
-            </div>
+            </div>}
           </>
         )}
 

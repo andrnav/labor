@@ -427,3 +427,8 @@ export function AreaView({ items }: { items: ItemDTO[] }) {
     </div>
   );
 }
+
+/* Rulonai: procentinis likutis ir apytikslis plotas */
+export function RollView({ items }: { items: ItemDTO[] }) {
+  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...items].sort(byName).map((item) => <ItemCard key={item.id} item={item} />)}</div>;
+}

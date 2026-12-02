@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { toast } from "@/components/ui";
-import { colorHex, fmtQty, isLow, isUnused, type ItemDTO } from "@/lib/types";
+import { colorHex, fmtQty, isLow, isUnused, round3, type ItemDTO } from "@/lib/types";
 
 export type Actions = {
   isAdmin: boolean;
@@ -73,28 +73,36 @@ export function CodeChip({ code }: { code: string }) {
 
 export function QtyBlock({ item }: { item: ItemDTO }) {
   const low = isLow(item);
+  const isRoll = Boolean(item.meta.rollWidthCm && item.meta.rollFullLengthM && item.meta.rollFullDiameterCm && item.meta.rollTubeDiameterCm);
+  const rollArea = isRoll ? (item.meta.rollWidthCm! / 100) * item.meta.rollFullLengthM! * item.quantity / 100 : 0;
   return (
     <div className="flex items-stretch gap-2">
       <div className={`min-w-0 flex-1 rounded-xl px-3 py-2 ring-1 ${low ? "bg-red-50 ring-red-200" : "bg-white/80 ring-slate-200"}`}>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Turima</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{isRoll ? "Rulono likutis" : "Turima"}</div>
         <div className={`truncate text-3xl font-extrabold leading-tight tabular-nums ${low ? "text-red-600" : "text-slate-900"}`}>
           {fmtQty(item.quantity)}
           <span className="ml-1 text-base font-semibold text-slate-500">{item.unit}</span>
         </div>
       </div>
-      <div className="min-w-[92px] rounded-xl bg-amber-50 px-3 py-2 ring-1 ring-amber-300">
+      {isRoll ? (
+        <div className="min-w-[112px] rounded-xl bg-sky-50 px-3 py-2 ring-1 ring-sky-200">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700">Apytiksliai</div>
+          <div className="text-xl font-bold leading-tight tabular-nums text-sky-800">{fmtQty(round3(rollArea))}<span className="ml-1 text-sm">m²</span></div>
+        </div>
+      ) : <div className="min-w-[92px] rounded-xl bg-amber-50 px-3 py-2 ring-1 ring-amber-300">
         <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Min. rezervas</div>
         <div className="text-xl font-bold leading-tight tabular-nums text-amber-800">
           {fmtQty(item.minQuantity)}
           <span className="ml-1 text-sm font-semibold">{item.unit}</span>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
 
 export function StockBar({ item }: { item: ItemDTO }) {
-  const scale = Math.max(item.minQuantity * 2, item.quantity, 0.0001);
+  const isRoll = Boolean(item.meta.rollWidthCm && item.meta.rollFullLengthM && item.meta.rollFullDiameterCm && item.meta.rollTubeDiameterCm);
+  const scale = isRoll ? 100 : Math.max(item.minQuantity * 2, item.quantity, 0.0001);
   const pct = Math.min(100, (item.quantity / scale) * 100);
   const minPct = Math.min(100, (item.minQuantity / scale) * 100);
   const low = isLow(item);
@@ -121,7 +129,7 @@ export function ItemToolbar({ item }: { item: ItemDTO }) {
       <button onClick={() => a.adjust(item)} className="btn btn-primary btn-sm flex-1 sm:flex-none">
         ⚖️ Koreguoti
       </button>
-      {item.qrEnabled && (
+      {item.qrEnabled && !item.meta.rollWidthCm && (
         <button onClick={() => a.qr(item)} className="btn btn-ghost btn-sm" title="QR kodas">
           ▦ QR
         </button>

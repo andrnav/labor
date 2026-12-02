@@ -1,6 +1,6 @@
 // Bendri tipai ir pagalbinės funkcijos (saugu naudoti ir serveryje, ir naršyklėje)
 
-export type Kind = "standard" | "paper" | "chemistry" | "ink" | "area";
+export type Kind = "standard" | "paper" | "chemistry" | "ink" | "area" | "roll";
 
 export const KINDS: { value: Kind; label: string; hint: string }[] = [
   { value: "standard", label: "Įprastos prekės", hint: "Kiekis + minimalus rezervas" },
@@ -8,6 +8,7 @@ export const KINDS: { value: Kind; label: string; hint: string }[] = [
   { value: "chemistry", label: "Foto chemija", hint: "Likutis rodomas bakais" },
   { value: "ink", label: "Rašalas", hint: "Likutis procentais (0–100+), užpildomas indas" },
   { value: "area", label: "Pagrindai (plotas)", hint: "Plokščių dalys sumuojamos į m²" },
+  { value: "roll", label: "Rulonai", hint: "Likutis pagal rulono skersmenį, procentais ir m²" },
 ];
 
 export type Piece = { n: number; w: number; h: number }; // kiekis, plotis cm, aukštis cm
@@ -17,6 +18,11 @@ export type ItemMeta = {
   sheetW?: number; // pilnos plokštės plotis, cm
   sheetH?: number; // pilnos plokštės aukštis, cm
   pieces?: Piece[];
+  rollWidthCm?: number;
+  rollFullLengthM?: number;
+  rollFullDiameterCm?: number;
+  rollTubeDiameterCm?: number;
+  rollCurrentDiameterCm?: number;
 };
 
 export type ItemDTO = {

@@ -46,5 +46,9 @@ export function cleanMeta(v: unknown): ItemMeta {
   if (sw > 0) meta.sheetW = sw;
   if (sh > 0) meta.sheetH = sh;
   if (Array.isArray(r.pieces)) meta.pieces = cleanPieces(r.pieces);
+  for (const key of ["rollWidthCm", "rollFullLengthM", "rollFullDiameterCm", "rollTubeDiameterCm", "rollCurrentDiameterCm"] as const) {
+    const n = numOr(r[key], 0);
+    if (n > 0) meta[key] = n;
+  }
   return meta;
 }

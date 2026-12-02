@@ -14,7 +14,7 @@ import {
   type OrderDTO,
   type SectionDTO,
 } from "@/lib/types";
-import { AreaView, ChemistryView, InkView, PaperGrid, StandardView } from "./kinds";
+import { AreaView, ChemistryView, InkView, PaperGrid, RollView, StandardView } from "./kinds";
 import {
   AdjustModal,
   BulkAddModal,
@@ -254,6 +254,8 @@ export function SectionView({ section, categories, items, orders, isAdmin }: Pro
                 <InkView items={list} />
               ) : c.kind === "area" ? (
                 <AreaView items={list} />
+              ) : c.kind === "roll" ? (
+                <RollView items={list} />
               ) : (
                 <StandardView items={list} />
               )}
